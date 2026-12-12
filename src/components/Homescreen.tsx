@@ -4,7 +4,11 @@ function formatClock(date: Date): string {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export function Homescreen() {
+interface HomescreenProps {
+  readonly onOpenPalette: () => void;
+}
+
+export function Homescreen({ onOpenPalette }: HomescreenProps) {
   const [clockText, setClockText] = useState<string>(() => formatClock(new Date()));
 
   useEffect(() => {
@@ -33,6 +37,14 @@ export function Homescreen() {
         </div>
         <div className="status-pill">
           <span className="mono">{clockText}</span>
+          <button
+            type="button"
+            className="status-palette-btn mono"
+            onClick={onOpenPalette}
+            aria-label="Open quick navigation palette"
+          >
+            ⌘K
+          </button>
         </div>
       </header>
 

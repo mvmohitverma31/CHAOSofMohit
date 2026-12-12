@@ -7,9 +7,10 @@ interface NotFoundPageProps {
 
 export function NotFoundPage({ path }: NotFoundPageProps) {
   return (
-    <DestinationShell eyebrow="404 / OFF THE MAP" title="Route not found">
+    <DestinationShell eyebrow="404 / MISCHIEF UNMANAGED" title="You shall not pass (this route)">
       <p className="shell-lead">
-        Nothing lives at <code>{path}</code> yet. Press <kbd>Esc</kbd> or return to the launcher.
+        Nothing is mapped at <code>{path}</code>. Even the Marauder&apos;s Map shows blank
+        parchment here—press <kbd>Esc</kbd> or jump back to a known destination.
       </p>
       <div className="shell-actions">
         <Link to="/" className="glass-btn">
@@ -17,6 +18,9 @@ export function NotFoundPage({ path }: NotFoundPageProps) {
         </Link>
         <Link to="/projects" className="glass-btn glass-btn--ghost">
           Explore Projects
+        </Link>
+        <Link to="/playground" className="glass-btn glass-btn--ghost">
+          Visit Playground
         </Link>
       </div>
     </DestinationShell>

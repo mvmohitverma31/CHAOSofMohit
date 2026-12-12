@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AmbientBackground } from './components/AmbientBackground';
+import { CommandPalette } from './components/CommandPalette';
 import { Homescreen } from './components/Homescreen';
 import { MainDock } from './components/MainDock';
 import { RouterProvider } from './lib/RouterProvider';
@@ -14,10 +15,23 @@ import { ResumePage } from './pages/ResumePage';
 
 function AppShell() {
   const { route, navigate } = useRouter();
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+        return;
+      }
+
       if (event.key !== 'Escape' || event.defaultPrevented) {
+        return;
+      }
+
+      if (paletteOpen) {
+        event.preventDefault();
+        setPaletteOpen(false);
         return;
       }
 
@@ -43,12 +57,12 @@ function AppShell() {
     return () => {
       window.removeEventListener('keydown', handleGlobalKeyDown);
     };
-  }, [route.kind, navigate]);
+  }, [paletteOpen, route.kind, navigate]);
 
   const renderRoute = () => {
     switch (route.kind) {
       case 'home':
-        return <Homescreen />;
+        return <Homescreen onOpenPalette={() => setPaletteOpen(true)} />;
       case 'about':
         return <AboutPage />;
       case 'projects':
@@ -79,6 +93,7 @@ function AppShell() {
         activeDestination={route.activeDestination}
         variant={route.kind === 'home' ? 'centered' : 'bottom'}
       />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }
