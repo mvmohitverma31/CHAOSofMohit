@@ -52,6 +52,9 @@ export interface ProjectData {
   readonly glowHex: string;
   readonly summary: string;
   readonly distinguishingDetail: string;
+  readonly problem: string;
+  readonly solution: string;
+  readonly architecture: readonly string[];
   readonly technology: readonly string[];
   readonly highlights: readonly string[];
   readonly metrics: readonly ProjectMetric[];
