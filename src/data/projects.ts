@@ -9,6 +9,8 @@ export const PROJECTS: readonly ProjectData[] = [
     category: 'Hybrid LLM × ML Pipeline',
     accent: 'peach',
     glowHex: '#f47b4b',
+    imageUrl: '/images/moodmate-editorial.jpg',
+    imageAlt: 'Warm abstract light waves representing conversational emotional patterns',
     summary:
       'A hybrid LLM and ML pipeline that converts natural-language conversations into structured behavioural features and predicts 16 emotional dimensions.',
     distinguishingDetail: '16-dimension emotion regression · R² = 0.85, MAE = 0.14 (reported)',
@@ -57,6 +59,8 @@ export const PROJECTS: readonly ProjectData[] = [
     category: 'Research · Fuzzy Inference × ML',
     accent: 'lilac',
     glowHex: '#c9b7e9',
+    imageUrl: '/images/asd-editorial.jpg',
+    imageAlt: 'Minimal geometric architecture representing structured decision pathways',
     summary:
       'An experimental proof-of-concept screening system combining behavioural features, a fuzzy inference system and a hybrid machine-learning workflow with an interactive 3D screening interface.',
     distinguishingDetail: 'Hybrid RF / CART / ID3 + fuzzy logic · ~95–96% reported accuracy',
@@ -115,6 +119,8 @@ export const PROJECTS: readonly ProjectData[] = [
     category: 'Offline-First · Constraint Scheduling',
     accent: 'sage',
     glowHex: '#8fd19e',
+    imageUrl: '/images/amigo-editorial.jpg',
+    imageAlt: 'Minimalist desk planner and timepiece representing adaptive scheduling',
     summary:
       'An offline-first adaptive scheduler that generates daily and weekly schedules from user preferences, deadlines and fixed commitments, adapting future plans from execution history.',
     distinguishingDetail: 'Local IndexedDB via Dexie · Conflict, break & buffer-aware',
@@ -156,6 +162,8 @@ export const PROJECTS: readonly ProjectData[] = [
     category: 'Document Intelligence · Speech & Export',
     accent: 'sky',
     glowHex: '#6c8cff',
+    imageUrl: '/images/pdf-editorial.jpg',
+    imageAlt: 'Close-up of printed paper pages representing document extraction and export',
     summary:
       'A document workspace supporting PDF and Word extraction, multi-language translation, text-to-speech and multi-format document export.',
     distinguishingDetail: 'Recursive translation chunking · Unicode PDF & Web Speech TTS',

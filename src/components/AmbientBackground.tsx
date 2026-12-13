@@ -10,12 +10,10 @@ export function AmbientBackground({ activeDestination }: AmbientBackgroundProps)
       className={`ambient-canvas ambient-canvas--${activeDestination ?? 'lost'}`}
       aria-hidden="true"
     >
-      <div className="ambient-orb ambient-orb--peach" />
-      <div className="ambient-orb ambient-orb--cobalt" />
-      <div className="ambient-orb ambient-orb--lilac" />
-      <div className="ambient-orb ambient-orb--gold" />
+      <div className="ambient-wash ambient-wash--warm" />
+      <div className="ambient-wash ambient-wash--cool" />
+      <div className="ambient-grid" />
       <div className="ambient-grain" />
-      <div className="ambient-vignette" />
     </div>
   );
 }

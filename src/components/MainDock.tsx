@@ -12,12 +12,13 @@ interface MainDockProps {
 
 export function MainDock({ activeDestination, variant }: MainDockProps) {
   const [hoveredId, setHoveredId] = useState<DestinationId | null>(null);
+  const [focusedId, setFocusedId] = useState<DestinationId | null>(null);
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
 
-  const previewTarget =
-    DESTINATIONS.find((item) => item.id === hoveredId) ??
-    DESTINATIONS.find((item) => item.id === activeDestination) ??
-    DESTINATIONS[0];
+  const inspectedId = hoveredId ?? focusedId;
+  const inspectedTarget = inspectedId
+    ? DESTINATIONS.find((item) => item.id === inspectedId)
+    : undefined;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLAnchorElement>, index: number) => {
     const count = DESTINATIONS.length;
@@ -44,7 +45,7 @@ export function MainDock({ activeDestination, variant }: MainDockProps) {
 
   const renderDockItem = (item: DestinationItem, index: number) => {
     const isActive = item.id === activeDestination;
-    const isPreviewing = item.id === hoveredId;
+    const isInspected = item.id === inspectedId;
     const style = {
       '--dock-accent': item.accent,
     } as CSSProperties;
@@ -58,17 +59,16 @@ export function MainDock({ activeDestination, variant }: MainDockProps) {
         to={item.path}
         style={style}
         className={`dock-item${isActive ? ' dock-item--active' : ''}${
-          isPreviewing ? ' dock-item--preview' : ''
+          isInspected ? ' dock-item--preview' : ''
         }`}
-        aria-label={`${item.label} — ${item.subtitle}`}
+        aria-label={item.label}
         aria-current={isActive ? 'page' : undefined}
         onMouseEnter={() => setHoveredId(item.id)}
         onMouseLeave={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
-        onFocus={() => setHoveredId(item.id)}
-        onBlur={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
+        onFocus={() => setFocusedId(item.id)}
+        onBlur={() => setFocusedId((prev) => (prev === item.id ? null : prev))}
         onKeyDown={(event) => handleKeyDown(event, index)}
       >
-        <span className="dock-item__halo" aria-hidden="true" />
         <DestinationIcon id={item.id} className="dock-item__icon" />
         <span className="dock-item__dot" aria-hidden="true" />
       </Link>
@@ -77,13 +77,9 @@ export function MainDock({ activeDestination, variant }: MainDockProps) {
 
   return (
     <div className={`dock-anchor dock-anchor--${variant}`}>
-      {previewTarget ? (
-        <DestinationLabel
-          label={previewTarget.label}
-          subtitle={previewTarget.subtitle}
-          isPreview={hoveredId !== null && hoveredId !== activeDestination}
-        />
-      ) : null}
+      <div className="dock-label-wrap" aria-live="polite" aria-atomic="true">
+        {inspectedTarget ? <DestinationLabel label={inspectedTarget.label} /> : null}
+      </div>
 
       <nav className="main-dock" aria-label="Primary dock navigation">
         {DESTINATIONS.map(renderDockItem)}

@@ -50,6 +50,8 @@ export interface ProjectData {
   readonly category: string;
   readonly accent: ProjectAccent;
   readonly glowHex: string;
+  readonly imageUrl: string;
+  readonly imageAlt: string;
   readonly summary: string;
   readonly distinguishingDetail: string;
   readonly problem: string;

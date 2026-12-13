@@ -4,18 +4,23 @@ import { DestinationShell } from './DestinationShell';
 
 export function ContactPage() {
   return (
-    <DestinationShell eyebrow="05 / CONTACT" title="Get in Touch">
-      <div className="contact-exp">
-        <p className="shell-lead">
-          Open to thoughtful conversations around applied AI/ML, data analytics, and software
-          engineering opportunities.
-        </p>
+    <DestinationShell eyebrow="CONTACT" title="Have a good problem? Let's talk." hideTitle>
+      <div className="contact-closing">
+        <header className="contact-closing__head">
+          <h1 className="contact-closing__title">
+            Have a good problem? <em>Let&apos;s talk.</em>
+          </h1>
+          <p className="contact-closing__lead">
+            Open to conversations around applied AI/ML, data analytics and software engineering.
+          </p>
+        </header>
 
-        <div className="contact-cards">
-          <a href={CONTACT_DETAILS.mailtoHref} className="contact-card contact-card--primary">
-            <span className="mono">EMAIL ME</span>
-            <strong>{CONTACT_DETAILS.email}</strong>
-            <span className="contact-card__hint">Opens your default email application ↗</span>
+        <div className="contact-rows">
+          <a href={CONTACT_DETAILS.mailtoHref} className="contact-row contact-row--primary">
+            <span className="contact-row__num mono">01</span>
+            <span className="contact-row__label mono">EMAIL</span>
+            <strong className="contact-row__val">{CONTACT_DETAILS.email}</strong>
+            <span className="contact-row__meta mono">Mailto ↗</span>
           </a>
 
           {isTrustedExternalUrl(CONTACT_DETAILS.linkedinUrl) ? (
@@ -23,11 +28,12 @@ export function ContactPage() {
               href={CONTACT_DETAILS.linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="contact-card"
+              className="contact-row"
             >
-              <span className="mono">LINKEDIN</span>
-              <strong>in/mohitverma1805</strong>
-              <span className="contact-card__hint">Opens profile in new tab ↗</span>
+              <span className="contact-row__num mono">02</span>
+              <span className="contact-row__label mono">LINKEDIN</span>
+              <strong className="contact-row__val">linkedin.com/in/mohitverma1805</strong>
+              <span className="contact-row__meta mono">New tab ↗</span>
             </a>
           ) : null}
 
@@ -36,18 +42,26 @@ export function ContactPage() {
               href={CONTACT_DETAILS.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="contact-card"
+              className="contact-row"
             >
-              <span className="mono">GITHUB</span>
-              <strong>@mvmohitverma31</strong>
-              <span className="contact-card__hint">Opens repositories in new tab ↗</span>
+              <span className="contact-row__num mono">03</span>
+              <span className="contact-row__label mono">GITHUB</span>
+              <strong className="contact-row__val">github.com/mvmohitverma31</strong>
+              <span className="contact-row__meta mono">New tab ↗</span>
             </a>
           ) : null}
         </div>
 
-        <p className="shell-note mono">
-          DIRECT MAILTO LINK — NO BACKEND FORM OR TRACKING SERVICES ARE USED.
-        </p>
+        <figure className="contact-fullbleed-art" aria-hidden="true">
+          <svg viewBox="0 0 1440 130" className="contact-fullbleed-svg" preserveAspectRatio="none">
+            <path
+              d="M 0 84 C 280 24, 520 118, 740 68 C 980 18, 1200 108, 1440 52"
+              fill="none"
+              className="contact-signal-path"
+            />
+            <circle r="5.5" className="contact-travel-dot contact-travel-dot--slow" />
+          </svg>
+        </figure>
       </div>
     </DestinationShell>
   );

@@ -29,6 +29,12 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         group: 'DESTINATION',
         path: dest.path,
       })),
+      {
+        id: 'dest-contact',
+        label: 'Contact — Reach Out',
+        group: 'DESTINATION',
+        path: '/contact',
+      },
       ...PROJECTS.map((project) => ({
         id: `proj-${project.slug}`,
         label: `${project.shortTitle} — ${project.category}`,

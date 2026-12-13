@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Link } from '../../lib/Link';
-import type { ProjectData, ProjectSlug } from '../../types/portfolio';
+import type { ProjectData } from '../../types/portfolio';
 import { ProjectArtwork } from './ProjectArtwork';
 import { ProjectIcon } from './ProjectIcon';
 
@@ -8,14 +8,12 @@ interface HorizontalGalleryProps {
   readonly projects: readonly ProjectData[];
   readonly activeIndex: number;
   readonly onSelectIndex: (index: number) => void;
-  readonly onOpenProject: (slug: ProjectSlug) => void;
 }
 
 export function HorizontalGallery({
   projects,
   activeIndex,
   onSelectIndex,
-  onOpenProject,
 }: HorizontalGalleryProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
@@ -30,28 +28,44 @@ export function HorizontalGallery({
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
   useEffect(() => {
-    const targetCard = cardRefs.current[activeIndex];
-    const track = trackRef.current;
-    if (!targetCard || !track) {
-      return;
-    }
+    const centerActiveCard = (behavior: ScrollBehavior) => {
+      const targetCard = cardRefs.current[activeIndex];
+      const track = trackRef.current;
+      if (!targetCard || !track) {
+        return;
+      }
 
-    isProgrammaticScroll.current = true;
-    const targetLeft =
-      targetCard.offsetLeft - (track.clientWidth - targetCard.clientWidth) / 2;
+      isProgrammaticScroll.current = true;
+      const targetLeft =
+        targetCard.offsetLeft - (track.clientWidth - targetCard.clientWidth) / 2;
 
-    track.scrollTo({
-      left: Math.max(0, targetLeft),
-      behavior: 'smooth',
-    });
+      const unlock = () => {
+        isProgrammaticScroll.current = false;
+        if (scrollTimerRef.current !== null) {
+          window.clearTimeout(scrollTimerRef.current);
+          scrollTimerRef.current = null;
+        }
+      };
 
-    if (scrollTimerRef.current !== null) {
-      window.clearTimeout(scrollTimerRef.current);
-    }
-    scrollTimerRef.current = window.setTimeout(() => {
-      isProgrammaticScroll.current = false;
-      scrollTimerRef.current = null;
-    }, 380);
+      track.addEventListener('scrollend', unlock, { once: true });
+      track.scrollTo({
+        left: Math.max(0, targetLeft),
+        behavior,
+      });
+
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+      scrollTimerRef.current = window.setTimeout(unlock, 950);
+    };
+
+    centerActiveCard('smooth');
+
+    const handleResize = () => centerActiveCard('auto');
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
   }, [activeIndex]);
 
   useEffect(() => {
@@ -90,6 +104,9 @@ export function HorizontalGallery({
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') {
+      return;
+    }
     if (event.target instanceof Element && event.target.closest('a, button')) {
       return;
     }
@@ -197,7 +214,12 @@ export function HorizontalGallery({
               }}
             >
               <div className="gallery-card__visual">
-                <ProjectArtwork slug={project.slug} />
+                <ProjectArtwork
+                  slug={project.slug}
+                  imageUrl={project.imageUrl}
+                  imageAlt={project.imageAlt}
+                  accent={project.accent}
+                />
                 <div className="gallery-card__badge">
                   <ProjectIcon slug={project.slug} className="gallery-card__icon" />
                   <span className="mono">/{project.number}</span>
@@ -222,7 +244,6 @@ export function HorizontalGallery({
                     className="glass-btn"
                     onClick={(event) => {
                       event.stopPropagation();
-                      onOpenProject(project.slug);
                     }}
                   >
                     Open Case Study <span aria-hidden="true">→</span>

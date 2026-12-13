@@ -19,7 +19,6 @@ export function ProjectsExperience() {
         projects={PROJECTS}
         activeIndex={activeIndex}
         onSelectIndex={setActiveIndex}
-        onOpenProject={handleOpenProject}
       />
       <ProjectDock
         projects={PROJECTS}

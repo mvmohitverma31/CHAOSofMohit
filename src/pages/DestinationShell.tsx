@@ -6,7 +6,7 @@ interface DestinationShellProps {
   readonly title: string;
   readonly backTo?: string;
   readonly backLabel?: string;
-  readonly accent?: string;
+  readonly hideTitle?: boolean;
   readonly children: ReactNode;
 }
 
@@ -15,6 +15,7 @@ export function DestinationShell({
   title,
   backTo = '/',
   backLabel = 'Home',
+  hideTitle = false,
   children,
 }: DestinationShellProps) {
   return (
@@ -27,12 +28,18 @@ export function DestinationShell({
         <span className="shell-eyebrow mono">{eyebrow}</span>
       </div>
 
-      <section className="destination-panel" aria-labelledby="destination-heading">
-        <header className="destination-header">
-          <h1 id="destination-heading" className="destination-title">
-            {title}
-          </h1>
-        </header>
+      <section
+        className="destination-panel"
+        aria-labelledby={hideTitle ? undefined : 'destination-heading'}
+        aria-label={hideTitle ? title : undefined}
+      >
+        {!hideTitle ? (
+          <header className="destination-header">
+            <h1 id="destination-heading" className="destination-title">
+              {title}
+            </h1>
+          </header>
+        ) : null}
         <div className="destination-body">{children}</div>
       </section>
     </main>

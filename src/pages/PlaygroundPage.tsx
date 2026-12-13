@@ -1,266 +1,418 @@
-import { useState, type FormEvent } from 'react';
-import {
-  CURATED_FACTS,
-  ENGINEERING_NOTES,
-  ROTATING_MESSAGES,
-} from '../data/personal';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { getDailyFact } from '../data/facts';
+import { CONTACT_DETAILS, RESUME_ASSET, RESUME_CONTENT } from '../data/personal';
+import { fetchOwnedPublicRepos, resolveRepoByName, type GitHubRepo } from '../lib/githubRepos';
+import { isTrustedExternalUrl } from '../data/projects';
 import { Link } from '../lib/Link';
-import { DestinationShell } from './DestinationShell';
+import type { LiveTimeState } from '../lib/time';
 
 interface TerminalEntry {
   readonly id: number;
   readonly prompt: string;
-  readonly output: string;
+  readonly output: readonly string[];
 }
 
-const INITIAL_BARS = [42, 78, 28, 92, 54, 66, 36] as const;
+interface PlaygroundPageProps {
+  readonly time: LiveTimeState;
+}
 
-export function PlaygroundPage() {
+export function PlaygroundPage({ time }: PlaygroundPageProps) {
   const [commandInput, setCommandInput] = useState<string>('');
+  const [terminalTheme, setTerminalTheme] = useState<'nox' | 'lumos'>('nox');
+  const [history, setHistory] = useState<readonly string[]>([]);
+  const [historyCursor, setHistoryCursor] = useState<number>(-1);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [entries, setEntries] = useState<readonly TerminalEntry[]>([
     {
       id: 1,
-      prompt: 'boot',
-      output: 'Organized Chaos local console ready. Type "help" for commands & hidden lore.',
+      prompt: 'session',
+      output: [
+        'ORGANIZED CHAOS SHELL / MOHIT VERMA',
+        'Connected to portfolio workspace.',
+        'Type help to explore commands.',
+      ],
     },
   ]);
-  const [lumosActive, setLumosActive] = useState<boolean>(false);
-  const [durinUnlocked, setDurinUnlocked] = useState<boolean>(false);
-  const [marauderUnlocked, setMarauderUnlocked] = useState<boolean>(false);
-  const [factIndex, setFactIndex] = useState<number>(0);
-  const [messageIndex, setMessageIndex] = useState<number>(0);
-  const [bars, setBars] = useState<number[]>([...INITIAL_BARS]);
-  const [sortSteps, setSortSteps] = useState<number>(0);
 
-  const appendEntry = (prompt: string, output: string) => {
-    setEntries((prev) => [...prev.slice(-7), { id: Date.now() + prev.length, prompt, output }]);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const logRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [entries, isLoading]);
+
+  const appendEntry = (prompt: string, output: readonly string[]) => {
+    setEntries((prev) => [...prev, { id: Date.now() + prev.length, prompt, output }]);
   };
 
-  const runCommand = (raw: string) => {
+  const loadRepos = async (): Promise<{
+    readonly repos: readonly GitHubRepo[];
+    readonly notice?: string;
+  } | null> => {
+    setIsLoading(true);
+    try {
+      const outcome = await fetchOwnedPublicRepos();
+      return { repos: outcome.repos, notice: outcome.notice };
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Unable to reach GitHub API';
+      appendEntry('github-api', [`Error: ${msg}. Try again in a moment.`]);
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const runCommand = async (raw: string) => {
     const trimmed = raw.trim();
     if (!trimmed) {
       return;
     }
-    const normalized = trimmed.toLowerCase();
 
-    switch (normalized) {
+    setHistory((prev) => [...prev, trimmed]);
+    setHistoryCursor(-1);
+
+    const lower = trimmed.toLowerCase();
+
+    if (lower === 'project' || lower.startsWith('project ')) {
+      const query = trimmed.slice('project'.length).trim();
+      if (!query) {
+        appendEntry(trimmed, ['Usage: project <name>  (example: project MoodMate)']);
+        return;
+      }
+      const outcome = await loadRepos();
+      if (!outcome) {
+        return;
+      }
+      const result = resolveRepoByName(outcome.repos, query);
+      if (result.kind === 'match') {
+        appendEntry(trimmed, [
+          result.repo.name,
+          result.repo.description ?? 'No description provided on GitHub.',
+          `Run "link ${result.repo.name}" to open its GitHub repository.`,
+        ]);
+      } else if (result.kind === 'ambiguous') {
+        appendEntry(trimmed, [
+          `Multiple repositories match "${query}":`,
+          ...result.matches.map((r) => `  - ${r.name}`),
+          'Specify a fuller repository name.',
+        ]);
+      } else {
+        appendEntry(trimmed, [
+          `No owned public repository matched "${query}". Run "projects" to list all repositories.`,
+        ]);
+      }
+      return;
+    }
+
+    if (lower === 'link' || lower.startsWith('link ')) {
+      const query = trimmed.slice('link'.length).trim();
+      if (!query) {
+        appendEntry(trimmed, ['Usage: link <name>  (example: link MoodMate)']);
+        return;
+      }
+      const outcome = await loadRepos();
+      if (!outcome) {
+        return;
+      }
+      const result = resolveRepoByName(outcome.repos, query);
+      if (result.kind === 'match') {
+        window.open(result.repo.htmlUrl, '_blank', 'noopener,noreferrer');
+        appendEntry(trimmed, [`Opened ${result.repo.name} in a new tab.`]);
+      } else if (result.kind === 'ambiguous') {
+        appendEntry(trimmed, [
+          `Multiple repositories match "${query}":`,
+          ...result.matches.map((r) => `  - ${r.name}`),
+          'Specify a fuller repository name before opening.',
+        ]);
+      } else {
+        appendEntry(trimmed, [
+          `Could not resolve "${query}" in owned GitHub repositories. Run "projects" to see available names.`,
+        ]);
+      }
+      return;
+    }
+
+    switch (lower) {
       case 'help':
-        appendEntry(
-          trimmed,
-          'Commands: help, whoami, facts, notes, lumos, nox, mellon, mischief managed, ring, clear',
-        );
+        appendEntry(trimmed, [
+          'Available commands:',
+          '  help            — list supported commands',
+          '  whoami          — introduction and technical focus',
+          '  projects        — list all owned public GitHub repositories',
+          '  project <name>  — show repository description',
+          '  link <name>     — open repository on GitHub in a new tab',
+          '  experience      — concise work experience summary',
+          '  education       — academic background and technical focus',
+          '  stack           — grouped technical skills and tools',
+          '  skills          — alias for stack',
+          '  about           — education and internship summary',
+          '  time            — live local clock, weekday, and date',
+          '  fact            — today’s daily fact',
+          '  resume          — download Mohit Verma resume PDF',
+          '  linkedin        — open LinkedIn profile in a new tab',
+          '  github          — open GitHub profile in a new tab',
+          '  contact         — email, LinkedIn, and GitHub',
+          '  lumos / nox     — switch terminal daylight / dark theme',
+          '  clear           — clear terminal output',
+        ]);
         break;
       case 'whoami':
-        appendEntry(trimmed, 'mohit-verma // B.Tech IT (MUJ 2027) · AI/ML & Systems');
+        appendEntry(trimmed, [
+          `${RESUME_CONTENT.name} — ${RESUME_CONTENT.headline}`,
+          'Focus: end-to-end LLM + ML pipelines, data systems, and local-first software.',
+        ]);
         break;
-      case 'facts':
-        setFactIndex((prev) => (prev + 1) % CURATED_FACTS.length);
-        appendEntry(trimmed, 'Cycled to next curated interesting fact.');
+      case 'projects': {
+        const outcome = await loadRepos();
+        if (!outcome) {
+          return;
+        }
+        if (outcome.repos.length === 0) {
+          appendEntry(trimmed, ['No public owned repositories found for mvmohitverma31.']);
+          return;
+        }
+        const lines = outcome.repos.map(
+          (repo, index) => `${String(index + 1).padStart(2, '0')}  ${repo.name}`,
+        );
+        if (outcome.notice) {
+          lines.push('', `[note] ${outcome.notice}`);
+        }
+        appendEntry(trimmed, lines);
         break;
-      case 'notes':
-        setMarauderUnlocked(true);
-        appendEntry(trimmed, 'Hidden engineering notes unlocked below.');
+      }
+      case 'experience':
+        appendEntry(trimmed, [
+          `${RESUME_CONTENT.experience.role} — ${RESUME_CONTENT.experience.company} (${RESUME_CONTENT.experience.period})`,
+          ...RESUME_CONTENT.experience.bullets.map((b) => `  · ${b}`),
+        ]);
         break;
-      case 'lumos':
-        setLumosActive(true);
-        appendEntry(trimmed, 'Wand light illuminated. Type "nox" to dim.');
+      case 'education':
+        appendEntry(trimmed, [
+          `${RESUME_CONTENT.education.degree} — ${RESUME_CONTENT.education.institution}`,
+          `CGPA: ${RESUME_CONTENT.education.cgpa}`,
+          `Focus: Python, Machine Learning, Artificial Intelligence, Data Analytics & Systems.`,
+        ]);
         break;
-      case 'nox':
-        setLumosActive(false);
-        appendEntry(trimmed, 'Wand light extinguished.');
-        break;
-      case 'mellon':
-        setDurinUnlocked(true);
-        appendEntry(trimmed, 'The Doors of Durin open — friend archive revealed below.');
-        break;
-      case 'mischief managed':
-        setMarauderUnlocked(true);
-        appendEntry(trimmed, 'Map folded. Hidden engineering notes revealed.');
-        break;
-      case 'ring':
+      case 'stack':
+      case 'skills':
         appendEntry(
           trimmed,
-          'One does not simply push unverified metrics to production.',
+          RESUME_CONTENT.skills.map((s) => `${s.group}: ${s.items}`),
         );
+        break;
+      case 'about':
+        appendEntry(trimmed, [
+          `${RESUME_CONTENT.education.degree}, ${RESUME_CONTENT.education.institution} (CGPA ${RESUME_CONTENT.education.cgpa}).`,
+          `${RESUME_CONTENT.experience.role} — ${RESUME_CONTENT.experience.company} (${RESUME_CONTENT.experience.period}).`,
+        ]);
+        break;
+      case 'time':
+        appendEntry(trimmed, [`${time.timeText} · ${time.dateLine}`]);
+        break;
+      case 'fact': {
+        const todayFact = getDailyFact(time.dayOfMonth);
+        appendEntry(trimmed, [
+          `FACT ${todayFact.number} / 31 · ${todayFact.category.toUpperCase()}`,
+          todayFact.text,
+        ]);
+        break;
+      }
+      case 'resume': {
+        const anchor = document.createElement('a');
+        anchor.href = RESUME_ASSET.url;
+        anchor.download = RESUME_ASSET.downloadName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        appendEntry(trimmed, [`Downloading ${RESUME_ASSET.downloadName}...`]);
+        break;
+      }
+      case 'linkedin':
+        if (isTrustedExternalUrl(CONTACT_DETAILS.linkedinUrl)) {
+          window.open(CONTACT_DETAILS.linkedinUrl, '_blank', 'noopener,noreferrer');
+          appendEntry(trimmed, [`Opened LinkedIn: ${CONTACT_DETAILS.linkedinUrl}`]);
+        }
+        break;
+      case 'github':
+        if (isTrustedExternalUrl(CONTACT_DETAILS.githubUrl)) {
+          window.open(CONTACT_DETAILS.githubUrl, '_blank', 'noopener,noreferrer');
+          appendEntry(trimmed, [`Opened GitHub: ${CONTACT_DETAILS.githubUrl}`]);
+        }
+        break;
+      case 'contact':
+        appendEntry(trimmed, [
+          `Email:    ${CONTACT_DETAILS.email}`,
+          `LinkedIn: ${CONTACT_DETAILS.linkedinUrl}`,
+          `GitHub:   ${CONTACT_DETAILS.githubUrl}`,
+        ]);
+        break;
+      case 'lumos':
+        setTerminalTheme('lumos');
+        appendEntry(trimmed, ['Terminal theme switched to Lumos (warm daylight).']);
+        break;
+      case 'nox':
+        setTerminalTheme('nox');
+        appendEntry(trimmed, ['Terminal theme restored to Nox (dark terminal).']);
         break;
       case 'clear':
         setEntries([]);
         break;
       default:
-        appendEntry(
-          trimmed,
-          `Unknown command "${trimmed}". Try "help", "lumos", or "mellon".`,
-        );
+        appendEntry(trimmed, [
+          `Command not found: "${trimmed}". Type "help" to list supported commands.`,
+        ]);
         break;
     }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    runCommand(commandInput);
+    const current = commandInput;
     setCommandInput('');
+    void runCommand(current);
   };
 
-  const stepSortBars = () => {
-    setBars((prev) => {
-      const next = [...prev];
-      for (let i = 0; i < next.length - 1; i += 1) {
-        const left = next[i];
-        const right = next[i + 1];
-        if (left !== undefined && right !== undefined && left > right) {
-          next[i] = right;
-          next[i + 1] = left;
-          break;
+  const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (history.length === 0) {
+      return;
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      const nextCursor =
+        historyCursor === -1 ? history.length - 1 : Math.max(0, historyCursor - 1);
+      const item = history[nextCursor];
+      if (item !== undefined) {
+        setHistoryCursor(nextCursor);
+        setCommandInput(item);
+      }
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (historyCursor === -1) {
+        return;
+      }
+      const nextCursor = historyCursor + 1;
+      if (nextCursor >= history.length) {
+        setHistoryCursor(-1);
+        setCommandInput('');
+      } else {
+        const item = history[nextCursor];
+        if (item !== undefined) {
+          setHistoryCursor(nextCursor);
+          setCommandInput(item);
         }
       }
-      return next;
-    });
-    setSortSteps((prev) => prev + 1);
+    }
   };
-
-  const shuffleBars = () => {
-    setBars((prev) => {
-      const rotated = [...prev.slice(2), ...prev.slice(0, 2)].reverse();
-      return rotated;
-    });
-    setSortSteps(0);
-  };
-
-  const currentFact = CURATED_FACTS[factIndex] ?? CURATED_FACTS[0] ?? '';
-  const currentMessage = ROTATING_MESSAGES[messageIndex] ?? ROTATING_MESSAGES[0] ?? '';
 
   return (
-    <DestinationShell eyebrow="03 / PLAYGROUND" title="Experiments & Lore">
-      <div className="playground-layout">
-        <section
-          className={`play-card-box play-terminal${lumosActive ? ' play-terminal--lumos' : ''}`}
-          aria-label="Client-side secret terminal"
-        >
-          <div className="play-box-head">
-            <span className="mono">01 · SECRET CONSOLE</span>
-            <div className="play-chips">
-              {(['help', 'lumos', 'mellon', 'mischief managed'] as const).map((cmd) => (
+    <main id="main-content" className="playground-stage" tabIndex={-1}>
+      <div className="destination-topbar playground-stage__bar">
+        <Link to="/" className="shell-back-link shell-back-link--dark">
+          <span aria-hidden="true">←</span> Home
+          <kbd className="shell-kbd">Esc</kbd>
+        </Link>
+        <span className="playground-stage__hint mono">PLAYGROUND · TERMINAL</span>
+      </div>
+
+      <section
+        className={`standalone-terminal${
+          terminalTheme === 'lumos' ? ' standalone-terminal--lumos' : ''
+        }`}
+        aria-label="Mohit's Terminal"
+        onClick={() => inputRef.current?.focus()}
+      >
+        <header className="terminal-titlebar">
+          <div className="terminal-titlebar__left">
+            <span className="terminal-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <svg
+              viewBox="0 0 20 20"
+              className="terminal-titlebar__icon"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              aria-hidden="true"
+            >
+              <rect x="2.5" y="3.5" width="15" height="13" rx="2" />
+              <path d="m6 8 3 2.5L6 13" />
+              <path d="M10.5 13H14" />
+            </svg>
+            <span className="terminal-titlebar__name mono">Mohit&apos;s Terminal</span>
+          </div>
+
+          <div className="terminal-titlebar__actions">
+            {(['help', 'projects', 'experience', 'fact', 'lumos', 'nox', 'clear'] as const).map(
+              (cmd) => (
                 <button
                   key={cmd}
                   type="button"
-                  className="chip-btn mono"
-                  onClick={() => runCommand(cmd)}
+                  className="term-chip mono"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void runCommand(cmd);
+                    inputRef.current?.focus();
+                  }}
                 >
                   {cmd}
                 </button>
-              ))}
-            </div>
+              ),
+            )}
           </div>
+        </header>
 
-          <div className="terminal-log" aria-live="polite">
-            {entries.map((entry) => (
-              <div key={entry.id} className="terminal-line">
-                <span className="terminal-prompt mono">&gt; {entry.prompt}</span>
-                <span>{entry.output}</span>
+        <div ref={logRef} className="standalone-terminal__body" aria-live="polite">
+          {entries.length === 0 && !isLoading ? (
+            <p className="terminal-empty mono">Screen cleared. Type &quot;help&quot;.</p>
+          ) : (
+            entries.map((entry) => (
+              <div key={entry.id} className="terminal-entry">
+                <div className="terminal-cmd-row mono">
+                  <span className="terminal-user">mohit@chaos</span>
+                  <span className="terminal-sep">:~$</span>
+                  <span>{entry.prompt}</span>
+                </div>
+                {entry.output.map((line, index) => (
+                  <pre key={`${entry.id}-${index}`} className="terminal-out-line">
+                    {line}
+                  </pre>
+                ))}
               </div>
-            ))}
-          </div>
+            ))
+          )}
+          {isLoading ? (
+            <p className="terminal-empty mono">Fetching public repositories from GitHub...</p>
+          ) : null}
 
-          <form className="terminal-form" onSubmit={handleSubmit}>
-            <label htmlFor="playground-cmd" className="skip-link">
-              Terminal command
+          <form className="standalone-terminal__prompt" onSubmit={handleSubmit}>
+            <label htmlFor="playground-cmd" className="terminal-user mono">
+              mohit@chaos:~$
             </label>
             <input
+              ref={inputRef}
               id="playground-cmd"
               type="text"
               value={commandInput}
               onChange={(event) => setCommandInput(event.target.value)}
-              placeholder='Type a command (try "help", "lumos", "mellon")...'
+              onKeyDown={handleInputKeyDown}
+              placeholder='Try "help", "projects", "project MoodMate", "fact", "time"...'
               autoComplete="off"
               spellCheck={false}
             />
-            <button type="submit" className="glass-btn">
-              Run
-            </button>
+            <span className="terminal-cursor" aria-hidden="true" />
           </form>
-        </section>
-
-        <div className="playground-two-col">
-          <section className="play-card-box" aria-label="Interactive pass-sort visualizer">
-            <div className="play-box-head">
-              <span className="mono">02 · SIGNAL SORT STEPPER</span>
-              <span className="mono play-muted">PASS {sortSteps}</span>
-            </div>
-            <div className="signal-bars" aria-hidden="true">
-              {bars.map((value, idx) => (
-                <div key={idx} className="signal-bar-col">
-                  <div className="signal-bar" style={{ height: `${value}%` }} />
-                </div>
-              ))}
-            </div>
-            <div className="play-actions">
-              <button type="button" className="glass-btn" onClick={stepSortBars}>
-                Step Swap
-              </button>
-              <button type="button" className="glass-btn glass-btn--ghost" onClick={shuffleBars}>
-                Reset Order
-              </button>
-            </div>
-          </section>
-
-          <section className="play-card-box" aria-label="Curated interesting facts">
-            <div className="play-box-head">
-              <span className="mono">03 · CURATED FACT</span>
-              <span className="mono play-muted">
-                {factIndex + 1}/{CURATED_FACTS.length}
-              </span>
-            </div>
-            <p className="play-fact">{currentFact}</p>
-            <div className="play-actions">
-              <button
-                type="button"
-                className="glass-btn glass-btn--ghost"
-                onClick={() => setFactIndex((prev) => (prev + 1) % CURATED_FACTS.length)}
-              >
-                Next Fact →
-              </button>
-              <Link to="/lost-in-moria" className="glass-btn glass-btn--ghost">
-                Preview 404 Page
-              </Link>
-            </div>
-          </section>
         </div>
-
-        {durinUnlocked ? (
-          <aside className="play-secret play-secret--durin">
-            <span className="mono">DOORS OF DURIN · UNLOCKED</span>
-            <p>
-              “Speak, friend, and enter.” — Every project in this workspace keeps its data typed,
-              its URLs validated, and its client bundle free of secrets.
-            </p>
-          </aside>
-        ) : null}
-
-        {marauderUnlocked ? (
-          <section className="play-secret play-secret--marauder" aria-label="Hidden engineering notes">
-            <span className="mono">I SOLEMNLY SWEAR · ENGINEERING NOTES</span>
-            <div className="notes-grid">
-              {ENGINEERING_NOTES.map((note) => (
-                <div key={note.title} className="note-item">
-                  <strong>{note.title}</strong>
-                  <p>{note.detail}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        <footer className="playground-footer">
-          <span className="mono">{currentMessage}</span>
-          <button
-            type="button"
-            className="chip-btn mono"
-            onClick={() => setMessageIndex((prev) => (prev + 1) % ROTATING_MESSAGES.length)}
-          >
-            Cycle note ↻
-          </button>
-        </footer>
-      </div>
-    </DestinationShell>
+      </section>
+    </main>
   );
 }

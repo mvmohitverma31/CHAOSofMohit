@@ -38,6 +38,10 @@ export function RouterProvider({ children }: RouterProviderProps) {
     setPathname(nextPath);
   }, []);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname]);
+
   const route = useMemo(() => matchRoute(pathname), [pathname]);
 
   useEffect(() => {

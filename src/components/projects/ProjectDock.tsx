@@ -1,7 +1,6 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { MORE_PROJECTS_URL } from '../../data/projects';
 import type { ProjectData, ProjectSlug } from '../../types/portfolio';
-import { ProjectArtwork } from './ProjectArtwork';
 import { ProjectIcon } from './ProjectIcon';
 
 interface ProjectDockProps {
@@ -17,14 +16,8 @@ export function ProjectDock({
   onSelectIndex,
   onOpenProject,
 }: ProjectDockProps) {
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | HTMLAnchorElement | null>>([]);
   const totalSlots = projects.length + 1;
-
-  const previewProject =
-    hoveredIndex !== null && hoveredIndex < projects.length
-      ? projects[hoveredIndex]
-      : undefined;
 
   const handleSlotKeyDown = (
     event: KeyboardEvent<HTMLButtonElement | HTMLAnchorElement>,
@@ -60,21 +53,6 @@ export function ProjectDock({
 
   return (
     <div className="project-dock-wrap">
-      {previewProject ? (
-        <div className="project-preview-pop" role="status" aria-live="polite">
-          <div className="project-preview-pop__thumb">
-            <ProjectArtwork slug={previewProject.slug} compact />
-          </div>
-          <div className="project-preview-pop__meta">
-            <span className="project-preview-pop__cat mono">{previewProject.category}</span>
-            <strong className="project-preview-pop__title">{previewProject.shortTitle}</strong>
-            <span className="project-preview-pop__detail">
-              {previewProject.distinguishingDetail}
-            </span>
-          </div>
-        </div>
-      ) : null}
-
       <nav className="project-dock" aria-label="Featured projects dock">
         {projects.map((project, index) => {
           const isActive = index === activeIndex;
@@ -94,17 +72,12 @@ export function ProjectDock({
               aria-label={
                 isActive
                   ? `${project.shortTitle} (selected — activate to open case study)`
-                  : `Preview ${project.shortTitle}`
+                  : `Select ${project.shortTitle}`
               }
               aria-pressed={isActive}
               onClick={() => handleProjectClick(index, project)}
-              onMouseEnter={() => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex((prev) => (prev === index ? null : prev))}
-              onFocus={() => setHoveredIndex(index)}
-              onBlur={() => setHoveredIndex((prev) => (prev === index ? null : prev))}
               onKeyDown={(event) => handleSlotKeyDown(event, index)}
             >
-              <span className="project-dock__halo" aria-hidden="true" />
               <ProjectIcon slug={project.slug} className="project-dock__icon" />
               <span className="project-dock__label">{project.shortTitle}</span>
             </button>

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AmbientBackground } from './components/AmbientBackground';
 import { CommandPalette } from './components/CommandPalette';
+import { ContactFooter } from './components/ContactFooter';
 import { Homescreen } from './components/Homescreen';
 import { MainDock } from './components/MainDock';
 import { RouterProvider } from './lib/RouterProvider';
 import { useRouter } from './lib/routerContext';
+import { useLiveClock } from './lib/time';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -16,6 +18,11 @@ import { ResumePage } from './pages/ResumePage';
 function AppShell() {
   const { route, navigate } = useRouter();
   const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
+  const time = useLiveClock();
+
+  useEffect(() => {
+    document.documentElement.dataset['theme'] = time.isNight ? 'night' : 'day';
+  }, [time.isNight]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
@@ -62,7 +69,7 @@ function AppShell() {
   const renderRoute = () => {
     switch (route.kind) {
       case 'home':
-        return <Homescreen onOpenPalette={() => setPaletteOpen(true)} />;
+        return <Homescreen time={time} onOpenPalette={() => setPaletteOpen(true)} />;
       case 'about':
         return <AboutPage />;
       case 'projects':
@@ -70,7 +77,7 @@ function AppShell() {
       case 'project-detail':
         return <ProjectCaseStudyPage slug={route.slug} />;
       case 'playground':
-        return <PlaygroundPage />;
+        return <PlaygroundPage time={time} />;
       case 'resume':
         return <ResumePage />;
       case 'contact':
@@ -80,14 +87,21 @@ function AppShell() {
     }
   };
 
+  const isSingleViewportRoute =
+    route.kind === 'home' || route.kind === 'about' || route.kind === 'projects';
+
   return (
     <div className="env-shell">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
       <AmbientBackground activeDestination={route.activeDestination} />
-      <div className="env-viewport" key={route.path}>
+      <div
+        className={`env-viewport${isSingleViewportRoute ? ' env-viewport--single' : ''}`}
+        key={route.path}
+      >
         {renderRoute()}
+        {route.kind !== 'contact' ? <ContactFooter /> : null}
       </div>
       <MainDock
         activeDestination={route.activeDestination}

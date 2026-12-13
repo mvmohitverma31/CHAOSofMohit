@@ -1,15 +1,18 @@
+import { ProjectsBackdrop } from '../components/projects/ProjectsBackdrop';
 import { ProjectsExperience } from '../components/projects/ProjectsExperience';
 import { Link } from '../lib/Link';
 
 export function ProjectsPage() {
   return (
     <main id="main-content" className="projects-stage" tabIndex={-1}>
+      <ProjectsBackdrop />
+
       <div className="destination-topbar projects-stage__bar">
         <Link to="/" className="shell-back-link">
           <span aria-hidden="true">←</span> Home
           <kbd className="shell-kbd">Esc</kbd>
         </Link>
-        <span className="shell-eyebrow mono">02 / SELECTED PROJECTS</span>
+        <span className="shell-eyebrow mono">PROJECTS</span>
       </div>
 
       <header className="projects-stage__header">
