@@ -214,10 +214,23 @@ export function getProjectBySlug(slug: string): ProjectData | undefined {
   return PROJECTS.find((project) => project.slug === slug);
 }
 
+const TRUSTED_EXTERNAL_HOSTS = new Set<string>([
+  'github.com',
+  'linkedin.com',
+  'www.linkedin.com',
+  'docs.google.com',
+]);
+
 export function isTrustedExternalUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'https:';
+    if (parsed.protocol !== 'https:') {
+      return false;
+    }
+    if (parsed.username !== '' || parsed.password !== '') {
+      return false;
+    }
+    return TRUSTED_EXTERNAL_HOSTS.has(parsed.hostname.toLowerCase());
   } catch {
     return false;
   }

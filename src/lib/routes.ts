@@ -30,12 +30,24 @@ export function matchRoute(rawPathname: string): RouteMatch {
       if (pathname.startsWith('/projects/')) {
         const rest = pathname.slice('/projects/'.length);
         if (rest.length > 0 && !rest.includes('/')) {
-          return {
-            kind: 'project-detail',
-            path: `/projects/${rest}`,
-            slug: decodeURIComponent(rest),
-            activeDestination: 'projects',
-          };
+          try {
+            const decoded = decodeURIComponent(rest);
+            if (
+              decoded.length > 0 &&
+              !decoded.includes('/') &&
+              !decoded.includes('\\') &&
+              !decoded.includes('..')
+            ) {
+              return {
+                kind: 'project-detail',
+                path: `/projects/${rest}`,
+                slug: decoded,
+                activeDestination: 'projects',
+              };
+            }
+          } catch {
+            return { kind: 'not-found', path: pathname, activeDestination: null };
+          }
         }
       }
       return { kind: 'not-found', path: pathname, activeDestination: null };
@@ -44,5 +56,5 @@ export function matchRoute(rawPathname: string): RouteMatch {
 }
 
 export function isSafeInternalPath(to: string): boolean {
-  return to.startsWith('/') && !to.startsWith('//');
+  return to.startsWith('/') && !to.startsWith('//') && !to.includes('\\');
 }
